@@ -163,5 +163,62 @@ do $$ begin
 end $$;
 reset role;
 
+-- QRIS: reseller requests, client pays on the public page (simulated), booking turns Lunas.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+create temp table qris_case as
+  select booking_id from public.create_bookings(
+    jsonb_build_array(jsonb_build_object('client_id', '40000000-0000-0000-0000-000000000001',
+      'package_id', '30000000-0000-0000-0000-000000000001', 'exam_at', (now() + interval '9 days')::text)), 'down_payment');
+do $$
+declare bid uuid := (select booking_id from qris_case); p public.payments;
+begin
+  begin
+    perform public.request_qris(bid, 999999999);
+    raise exception 'QRIS above the amount due must refuse';
+  exception when raise_exception then
+    if sqlerrm not like 'Nominal QRIS%' then raise; end if;
+  end;
+  p := public.request_qris(bid, 250000);
+  if p.status <> 'pending' or p.qris_payload is null then raise exception 'QRIS should start pending with a payload'; end if;
+  p := public.request_qris(bid, 500000);
+  if (select count(*) from public.payments where booking_id = bid and status = 'pending') <> 1 then raise exception 'a new QRIS should expire the old one'; end if;
+end $$;
+reset role;
+
+do $$
+declare bid uuid := (select booking_id from qris_case); tok text; q record;
+begin
+  select public_token into tok from public.bookings where id = bid;
+  set local role anon;
+  select * into q from public.get_public_qris(tok);
+  if q.amount <> 500000 or not q.simulate then raise exception 'client should see the current QRIS'; end if;
+  if public.simulate_qris_payment(tok, gen_random_uuid()) then raise exception 'unknown payment must not be paid'; end if;
+  if not public.simulate_qris_payment(tok, q.payment_id) then raise exception 'simulated payment should succeed'; end if;
+  if (select payment_status from public.get_public_booking(tok)) <> 'paid' then raise exception 'booking should be Lunas after paying'; end if;
+  if (select count(*) from public.get_public_qris(tok)) <> 0 then raise exception 'no QRIS should be left after paying'; end if;
+  reset role;
+  update private.settings set simulate_payments = false;
+  set local role anon;
+  begin
+    perform public.simulate_qris_payment(tok, q.payment_id);
+    raise exception 'simulation must stop when turned off';
+  exception when raise_exception then
+    if sqlerrm not like 'Simulasi pembayaran sudah dimatikan%' then raise; end if;
+  end;
+  reset role;
+end $$;
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+do $$ begin
+  if (select count(*) from public.payment_list) <> 0 then raise exception 'B must not list A''s payments'; end if;
+  begin
+    perform public.request_qris((select booking_id from qris_case), 1000);
+    raise exception 'B must not request QRIS for A''s booking';
+  exception when raise_exception then
+    if sqlerrm not like 'Booking tidak ditemukan%' then raise; end if;
+  end;
+end $$;
+reset role;
+
 select 'all access checks passed' as result;
 rollback;

@@ -66,17 +66,3 @@ export function PageHeader({ eyebrow, title, actions }: { eyebrow?: string; titl
     </header>
   );
 }
-
-export function ComingSoon({ items }: { items: string[] }) {
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-6">
-      <h2 className="text-base font-bold">Segera dibuat</h2>
-      <p className="mt-1 text-sm text-muted">Halaman ini disiapkan. Isinya dibangun di tahap berikutnya:</p>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </section>
-  );
-}

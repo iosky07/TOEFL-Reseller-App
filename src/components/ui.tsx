@@ -5,6 +5,9 @@ import type { Tone } from "@/lib/format";
 export const inputClass =
   "h-11 w-full rounded-xl border border-field bg-surface px-3.5 text-[15px] font-normal text-ink outline-none placeholder:text-muted/70 focus:border-brand focus:ring-2 focus:ring-brand-soft disabled:opacity-60";
 
+/** Same look as inputClass but without a fixed width, for compact rows. */
+export const compactInputClass = inputClass.replace("h-11 w-full", "h-9 min-w-0").replace("text-[15px]", "text-sm");
+
 export const buttonClass = {
   primary:
     "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-sm font-bold text-on-brand hover:opacity-95 disabled:opacity-60",

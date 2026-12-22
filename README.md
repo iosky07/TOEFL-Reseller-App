@@ -10,8 +10,8 @@ Built with Next.js (App Router, TypeScript), Tailwind CSS and Supabase (Postgres
 | --- | --- |
 | Project setup, database design, login, light/dark theme | Done |
 | Reseller pages (booking, clients, dashboard, reports, profile) | Done |
-| Owner area and QRIS on the client payment page | Next |
-| Real QRIS payment gateway | Last step, no provider chosen yet |
+| Owner area and QRIS on the client payment page (simulated) | Done |
+| Real QRIS payment gateway | Next, no provider chosen yet |
 
 ## Run it locally
 
@@ -33,6 +33,26 @@ To make the first owner, run this once in the SQL editor:
 update public.profiles set role = 'owner'
 where id = (select id from auth.users where email = 'owner@example.com');
 ```
+
+## Optional settings
+
+| Variable | What it does |
+| --- | --- |
+| `SUPABASE_SECRET_KEY` | Server-only. Lets the owner create reseller accounts from the Reseller page. Never prefix it with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_APP_URL` | The app's public address, used in payment links sent to clients. Defaults to the address in the browser. |
+| `NEXT_PUBLIC_SHOP_DOMAIN` | Domain shown in reseller shop links. Defaults to `domainname.com`. |
+
+## Payments (prototype)
+
+There is no payment gateway yet. A reseller creates a QRIS for a client on the booking page. The client opens their private link and sees the QR with a **Simulasikan pembayaran** button. Pressing it marks the payment as paid, and the booking turns Lunas.
+
+Before going live with a real gateway, turn the simulation off:
+
+```sql
+update private.settings set simulate_payments = false;
+```
+
+The gateway's webhook should then mark payments paid using the service role.
 
 ## Database rules
 
