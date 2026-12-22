@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* Theme tokens. Light is the default; dark applies when <html data-theme="dark">. */
+:root {
+  --bg: #f4f4f1;
+  --surface: #ffffff;
+  --side: #fafaf8;
+  --line: #e4e4de;
+  --line-soft: #edede8;
+  --field: #d6d6cf;
+  --hover: #ecece7;
+  --ink: #17191c;
+  --muted: #5b6068;
+  --nav-ink: #3f444b;
+  --brand: #0e6f5c;
+  --brand-strong: #0a5446;
+  --brand-soft: #e3f1ec;
+  --on-brand: #ffffff;
+  --info: #1d4ed8;
+  --info-soft: #eef3fd;
+  --warn: #8a5100;
+  --warn-dot: #c27803;
+  --warn-soft: #fbf0dc;
+  --bad: #b42318;
+  --bad-dot: #d92d20;
+  --bad-line: #f3c9c4;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0d1012;
+  --surface: #161a1e;
+  --side: #121519;
+  --line: #262c33;
+  --line-soft: #20262c;
+  --field: #363e46;
+  --hover: #20262c;
+  --ink: #eceef0;
+  --muted: #9aa3ad;
+  --nav-ink: #b9c1c9;
+  --brand: #14876c;
+  --brand-strong: #5fd3b2;
+  --brand-soft: #123129;
+  --on-brand: #ffffff;
+  --info: #8ab0ff;
+  --info-soft: #172345;
+  --warn: #f2b65a;
+  --warn-dot: #e0a030;
+  --warn-soft: #33270f;
+  --bad: #ff9a90;
+  --bad-dot: #f97066;
+  --bad-line: #5a2420;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-side: var(--side);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-field: var(--field);
+  --color-hover: var(--hover);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-nav-ink: var(--nav-ink);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warn: var(--warn);
+  --color-warn-dot: var(--warn-dot);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-dot: var(--bad-dot);
+  --color-bad-line: var(--bad-line);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
