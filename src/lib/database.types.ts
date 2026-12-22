@@ -187,7 +187,28 @@ export type BookingListRow = {
   public_token: string;
   public_token_expires_at: Timestamp;
   created_at: Timestamp;
+  reseller_name: string;
 };
+
+export type PaymentListRow = {
+  id: string;
+  booking_id: string;
+  amount: number;
+  method: PaymentMethod;
+  status: PaymentAttemptStatus;
+  provider: string | null;
+  provider_ref: string | null;
+  expires_at: Timestamp | null;
+  paid_at: Timestamp | null;
+  created_at: Timestamp;
+  booking_code: string;
+  reseller_id: string;
+  booking_total: number;
+  client_name: string;
+  reseller_name: string;
+};
+
+export type PublicQris = { payment_id: string; amount: number; qris_payload: string; expires_at: Timestamp | null; simulate: boolean };
 
 export type SessionAvailability = { id: string; starts_at: Timestamp; capacity: number; booked: number };
 
@@ -214,6 +235,7 @@ export type Database = {
     };
     Views: {
       booking_list: { Row: BookingListRow; Relationships: [] };
+      payment_list: { Row: PaymentListRow; Relationships: [] };
     };
     Functions: {
       get_public_booking: { Args: { p_token: string }; Returns: PublicBooking[] };
@@ -221,6 +243,9 @@ export type Database = {
       is_active_user: { Args: Record<never, never>; Returns: boolean };
       session_availability: { Args: { p_service_id: string }; Returns: SessionAvailability[] };
       check_promo: { Args: { p_code: string; p_package_id: string }; Returns: { id: string; code: string; discount: number }[] };
+      request_qris: { Args: { p_booking_id: string; p_amount: number }; Returns: Payment };
+      get_public_qris: { Args: { p_token: string }; Returns: PublicQris[] };
+      simulate_qris_payment: { Args: { p_token: string; p_payment_id: string }; Returns: boolean };
       create_bookings: {
         Args: { p_items: unknown; p_plan: PaymentPlan };
         Returns: { booking_id: string; booking_code: string }[];

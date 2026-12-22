@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
-import type { PublicBooking } from "@/lib/database.types";
+import type { PublicBooking, PublicQris } from "@/lib/database.types";
+import { qrDataUrl } from "@/lib/qr";
+import { AutoRefresh, PrintButton, QrButtons } from "./pay-actions";
 import { formatExamDate, formatRupiah, remaining, waLink } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -19,9 +21,15 @@ export default async function PayPage({ params }: PageProps<"/bayar/[token]">) {
   const { token } = await params;
   if (!isSupabaseConfigured || !/^[0-9a-f]{48}$/.test(token)) notFound();
 
-  const { data } = await createPublicClient().rpc("get_public_booking", { p_token: token });
+  const supabase = createPublicClient();
+  const [{ data }, { data: qrisData }] = await Promise.all([
+    supabase.rpc("get_public_booking", { p_token: token }),
+    supabase.rpc("get_public_qris", { p_token: token }),
+  ]);
   const b = (data as PublicBooking[] | null)?.[0];
   if (!b) notFound();
+  const qris = (qrisData as PublicQris[] | null)?.[0];
+  const qrImage = qris ? await qrDataUrl(qris.qris_payload) : null;
 
   const due = remaining(b.total, b.amount_paid);
   const status = statusText[b.payment_status];
@@ -54,10 +62,35 @@ export default async function PayPage({ params }: PageProps<"/bayar/[token]">) {
         )}
       </section>
 
-      {due > 0 && (
-        <section className="rounded-2xl border border-dashed border-field bg-surface p-6 text-center">
-          <p className="font-bold">Pembayaran QRIS segera tersedia</p>
-          <p className="mt-1 text-sm text-muted">Kode QRIS akan muncul di halaman ini. Status jadi Lunas otomatis setelah kamu bayar.</p>
+      {due > 0 && qris && qrImage && (
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6 print:hidden">
+          <AutoRefresh />
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-lg font-bold">Scan QRIS untuk bayar</h2>
+            <span className="shrink-0 text-lg font-extrabold">{formatRupiah(qris.amount)}</span>
+          </div>
+          {qris.expires_at && (
+            <p className="self-start rounded-full bg-warn-soft px-3 py-1 text-[13px] font-semibold text-warn">
+              QRIS berlaku sampai {formatExamDate(qris.expires_at)} WIB
+            </p>
+          )}
+          <div className="mx-auto flex w-full max-w-64 flex-col items-center gap-2 rounded-2xl border border-line bg-white p-4 text-[#17191C]">
+            <span className="text-sm font-extrabold tracking-widest">QRIS</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qrImage} alt={`QRIS pembayaran ${formatRupiah(qris.amount)}`} width={220} height={220} />
+            <span className="text-center text-xs uppercase">{b.reseller_name} · prototipe</span>
+          </div>
+          <p className="text-center text-sm text-muted">
+            Bisa dibayar dengan semua m-banking dan e-wallet. Status otomatis jadi Lunas setelah bayar.
+          </p>
+          <QrButtons token={token} paymentId={qris.payment_id} qrImage={qrImage} code={b.code} simulate={qris.simulate} />
+        </section>
+      )}
+
+      {due > 0 && !qris && (
+        <section className="rounded-2xl border border-dashed border-field bg-surface p-6 text-center print:hidden">
+          <p className="font-bold">Belum ada QRIS aktif</p>
+          <p className="mt-1 text-sm text-muted">Minta {b.reseller_name} membuat QRIS untuk tagihan ini. Halaman ini akan menampilkannya.</p>
         </section>
       )}
 
@@ -86,6 +119,17 @@ export default async function PayPage({ params }: PageProps<"/bayar/[token]">) {
           <dt className="font-bold">Sisa</dt>
           <dd className="text-right font-bold">{formatRupiah(due)}</dd>
         </dl>
+        <div className="mt-5 grid grid-cols-2 gap-2 print:hidden">
+          <PrintButton />
+          {b.reseller_whatsapp && (
+            <a
+              href={waLink(b.reseller_whatsapp, `Halo, saya ${b.client_name} (invoice ${b.code}).`)}
+              className="flex h-12 items-center justify-center rounded-xl border border-line bg-surface text-[15px] font-semibold hover:bg-hover"
+            >
+              Chat via WhatsApp
+            </a>
+          )}
+        </div>
       </section>
 
       <footer className="mt-2 flex flex-col items-center gap-1 text-center text-[13px] text-muted">

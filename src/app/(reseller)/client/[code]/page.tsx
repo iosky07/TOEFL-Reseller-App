@@ -11,6 +11,7 @@ import {
   formatExamDate,
   formatRupiah,
   formatWhatsapp,
+  nowMs,
   paymentLabel,
   paymentMessage,
   remaining,
@@ -19,6 +20,8 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { appOrigin, payPath } from "@/lib/url";
 import { ClientForm } from "./client-form";
+import { QrisForm } from "./qris-form";
+import { qrDataUrl } from "@/lib/qr";
 
 export const metadata: Metadata = { title: "Detail booking" };
 
@@ -40,7 +43,7 @@ export default async function BookingDetailPage({ params }: PageProps<"/client/[
 
   const { data: payments } = await supabase
     .from("payments")
-    .select("id, amount, method, status, paid_at, created_at, expires_at")
+    .select("id, amount, method, status, paid_at, created_at, expires_at, qris_payload")
     .eq("booking_id", b.id)
     .order("created_at", { ascending: false });
 
@@ -50,6 +53,20 @@ export default async function BookingDetailPage({ params }: PageProps<"/client/[
   const url = `${await appOrigin()}${payPath(b.public_token)}`;
   const linkExpired = new Date(b.public_token_expires_at) < new Date();
   const message = paymentMessage(b, url, user.display_name || "kami");
+  const now = nowMs();
+  const isLive = (p: { status: string; expires_at: string | null }) =>
+    p.status === "pending" && (!p.expires_at || new Date(p.expires_at).getTime() > now);
+  const activeQris = (payments ?? []).find((p) => p.method === "qris" && isLive(p) && p.qris_payload);
+  const qrImage = activeQris?.qris_payload ? await qrDataUrl(activeQris.qris_payload) : null;
+  const dp = Math.min(b.min_down_payment, due);
+  const qrisOptions =
+    b.payment_plan === "down_payment" && b.amount_paid === 0 && dp > 0 && dp < due
+      ? [
+          { value: dp, label: "DP minimal" },
+          { value: due, label: "Lunas" },
+        ]
+      : [{ value: due, label: b.amount_paid > 0 ? "Pelunasan" : "Lunas" }];
+  const canBill = due > 0 && b.exam_status !== "cancelled" && b.payment_status !== "refunded";
 
   return (
     <>
@@ -127,7 +144,7 @@ export default async function BookingDetailPage({ params }: PageProps<"/client/[
                     <tr key={p.id} className="border-b border-line-soft last:border-0">
                       <td className="py-2">{formatDate(p.paid_at ?? p.created_at)}</td>
                       <td className="py-2">{formatRupiah(p.amount)}</td>
-                      <td className="py-2">{attemptLabel[p.status]}</td>
+                      <td className="py-2">{p.status === "pending" && !isLive(p) ? "Kedaluwarsa" : attemptLabel[p.status]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -137,6 +154,23 @@ export default async function BookingDetailPage({ params }: PageProps<"/client/[
         </div>
 
         <div className="flex flex-col gap-4">
+          {canBill && (
+            <Card title="QRIS pembayaran">
+              {activeQris && qrImage && (
+                <div className="mb-4 flex items-center gap-4 rounded-xl border border-line p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={qrImage} alt="QRIS aktif" width={120} height={120} className="rounded-lg bg-white p-1" />
+                  <div className="flex flex-col gap-1 text-[13px]">
+                    <span className="font-semibold">QRIS aktif · {formatRupiah(activeQris.amount)}</span>
+                    {activeQris.expires_at && <span className="text-muted">Berlaku sampai {formatExamDate(activeQris.expires_at)} WIB</span>}
+                    <span className="text-muted">Client melihat QR ini di link pembayaran.</span>
+                  </div>
+                </div>
+              )}
+              <QrisForm bookingId={b.id} options={qrisOptions} due={due} hasActive={Boolean(activeQris)} />
+            </Card>
+          )}
+
           <Card title="Link pembayaran client">
             {linkExpired ? (
               <p className="text-sm text-bad">Link ini sudah kedaluwarsa. Hubungi owner untuk membuat yang baru.</p>

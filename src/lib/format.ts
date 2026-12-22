@@ -128,3 +128,8 @@ export function paymentMessage(b: { client_name: string; service_name: string; p
   const due = remaining(b.total, b.amount_paid);
   return `Halo ${b.client_name}, ini link pembayaran ${b.service_name} (${b.package_label}) dari ${shopName}. Sisa tagihan ${formatRupiah(due)}. Bayar lewat QRIS di sini: ${url}`;
 }
+
+/** Current time in ms. Kept here so server components can read the clock. */
+export function nowMs() {
+  return Date.now();
+}
