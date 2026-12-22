@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import { CopyButton } from "@/components/copy-button";
 import { ChartIcon, HomeIcon, PlusIcon, UserIcon, UsersIcon } from "@/components/icons";
 import { requireRole } from "@/lib/auth";
 
@@ -26,6 +27,7 @@ export default async function ResellerLayout({ children }: LayoutProps<"/">) {
           <div className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-3.5">
             <span className="text-xs text-muted">Link toko kamu</span>
             <span className="truncate text-[13px] font-semibold">{shop}</span>
+            <CopyButton text={`https://${shop}`} className="self-start text-xs font-semibold text-brand-strong hover:underline" />
           </div>
         )
       }
