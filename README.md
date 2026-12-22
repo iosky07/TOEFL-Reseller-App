@@ -9,8 +9,8 @@ Built with Next.js (App Router, TypeScript), Tailwind CSS and Supabase (Postgres
 | Step | Status |
 | --- | --- |
 | Project setup, database design, login, light/dark theme | Done |
-| Reseller pages (booking, clients, dashboard, profile) | Next |
-| Owner area and client payment page | Planned |
+| Reseller pages (booking, clients, dashboard, reports, profile) | Done |
+| Owner area and QRIS on the client payment page | Next |
 | Real QRIS payment gateway | Last step, no provider chosen yet |
 
 ## Run it locally
@@ -37,6 +37,8 @@ where id = (select id from auth.users where email = 'owner@example.com');
 ## Database rules
 
 The schema lives in `supabase/migrations`. Row-level security keeps each reseller's clients, bookings and payments private to them. The owner sees everything. Resellers cannot change prices, payment status or exam results; those come from the owner or the payment provider.
+
+Resellers can't set their own price either. When a reseller books, the price comes from the catalog, a promo code is checked on the server, and a session can't take more bookings than its capacity.
 
 A booking's payment status updates itself: when a payment is marked paid, the booking becomes `partial` or `paid` (Lunas) based on the total paid.
 

@@ -159,6 +159,38 @@ export type PublicBooking = {
   logo_url: string | null;
 };
 
+export type BookingListRow = {
+  id: string;
+  code: string;
+  reseller_id: string;
+  client_id: string;
+  client_name: string;
+  client_whatsapp: string;
+  client_institution: string;
+  package_id: string;
+  package_label: string;
+  min_down_payment: number;
+  service_id: string;
+  service_name: string;
+  session_id: string | null;
+  exam_at: Timestamp;
+  institution: string;
+  price: number;
+  discount: number;
+  total: number;
+  payment_plan: PaymentPlan;
+  amount_paid: number;
+  payment_status: PaymentStatus;
+  exam_status: ExamStatus;
+  score: number | null;
+  certificate_url: string | null;
+  public_token: string;
+  public_token_expires_at: Timestamp;
+  created_at: Timestamp;
+};
+
+export type SessionAvailability = { id: string; starts_at: Timestamp; capacity: number; booked: number };
+
 export type Database = {
   public: {
     Tables: {
@@ -180,11 +212,19 @@ export type Database = {
       booking_drafts: Table<BookingDraft, "reseller_id">;
       announcements: Table<Announcement, "title">;
     };
-    Views: Record<never, never>;
+    Views: {
+      booking_list: { Row: BookingListRow; Relationships: [] };
+    };
     Functions: {
       get_public_booking: { Args: { p_token: string }; Returns: PublicBooking[] };
       is_owner: { Args: Record<never, never>; Returns: boolean };
       is_active_user: { Args: Record<never, never>; Returns: boolean };
+      session_availability: { Args: { p_service_id: string }; Returns: SessionAvailability[] };
+      check_promo: { Args: { p_code: string; p_package_id: string }; Returns: { id: string; code: string; discount: number }[] };
+      create_bookings: {
+        Args: { p_items: unknown; p_plan: PaymentPlan };
+        Returns: { booking_id: string; booking_code: string }[];
+      };
     };
     Enums: {
       app_role: AppRole;

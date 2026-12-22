@@ -108,5 +108,60 @@ begin
 end $$;
 reset role;
 
+-- Booking rules: price from the catalog, promo checked, sessions can't overfill.
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into public.exam_sessions (id, service_id, starts_at, capacity)
+  values ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', now() + interval '3 days', 1);
+insert into public.promo_codes (id, code, discount) values ('80000000-0000-0000-0000-000000000001', 'HEMAT50', 50000);
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
+do $$
+declare r record;
+begin
+  if (select count(*) from public.promo_codes) <> 0 then raise exception 'reseller must not list promo codes'; end if;
+  if (select discount from public.check_promo('hemat50', '30000000-0000-0000-0000-000000000001')) <> 50000 then raise exception 'promo lookup should work'; end if;
+  if (select count(*) from public.check_promo('NOPE', '30000000-0000-0000-0000-000000000001')) <> 0 then raise exception 'unknown promo must not match'; end if;
+  if (select capacity - booked from public.session_availability('20000000-0000-0000-0000-000000000001')) <> 1 then raise exception 'one seat should be left'; end if;
+
+  select * into r from public.create_bookings(
+    jsonb_build_array(jsonb_build_object('name', 'Bagus', 'whatsapp', '6285711223344', 'package_id', '30000000-0000-0000-0000-000000000001',
+      'session_id', '70000000-0000-0000-0000-000000000001', 'promo_code_id', '80000000-0000-0000-0000-000000000001')),
+    'full');
+  if (select price from public.bookings where id = r.booking_id) <> 500000 then raise exception 'price must come from the catalog'; end if;
+  if (select total from public.bookings where id = r.booking_id) <> 450000 then raise exception 'promo should take 50000 off'; end if;
+  if (select client_name from public.booking_list where id = r.booking_id) <> 'Bagus' then raise exception 'booking list should show the client'; end if;
+  if (select count(*) from public.booking_list) <> 2 then raise exception 'reseller A should list 2 bookings'; end if;
+
+  begin
+    perform public.create_bookings(
+      jsonb_build_array(jsonb_build_object('client_id', '40000000-0000-0000-0000-000000000001', 'package_id', '30000000-0000-0000-0000-000000000001',
+        'session_id', '70000000-0000-0000-0000-000000000001')), 'full');
+    raise exception 'full session must refuse';
+  exception when raise_exception then
+    if sqlerrm not like 'Jadwal ini sudah penuh%' then raise; end if;
+  end;
+
+  insert into public.bookings (reseller_id, client_id, package_id, exam_at, price, discount)
+    values (auth.uid(), '40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', now() + interval '5 days', 1, 499999)
+    returning id into r;
+  if (select total from public.bookings where id = r.id) <> 500000 then raise exception 'reseller must not set their own price'; end if;
+
+  begin
+    insert into public.bookings (reseller_id, client_id, package_id, exam_at, price, promo_code_id)
+      values (auth.uid(), '40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', now(), 0, gen_random_uuid());
+    raise exception 'unknown promo id must refuse';
+  exception when raise_exception then
+    if sqlerrm not like 'Kode promo tidak berlaku%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000c');
+do $$ begin
+  if (select count(*) from public.booking_list) <> 0 then raise exception 'B must not list A''s bookings'; end if;
+end $$;
+reset role;
+
 select 'all access checks passed' as result;
 rollback;
