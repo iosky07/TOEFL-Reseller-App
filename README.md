@@ -62,10 +62,10 @@ Resellers can't set their own price either. When a reseller books, the price com
 
 A booking's payment status updates itself: when a payment is marked paid, the booking becomes `partial` or `paid` (Lunas) based on the total paid.
 
-The access tests in `supabase/tests/access_rules.sql` run against any Postgres with the migrations applied. They end with a rollback, so they leave no data behind:
+The access tests in `supabase/tests/access_rules.sql` run on any Postgres 16. The script creates a throwaway database, applies a small stand-in for Supabase's auth schema and every migration, runs the checks, then drops the database:
 
 ```sh
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/access_rules.sql
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres npm run test:db
 ```
 
 ## Scripts
@@ -75,4 +75,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/access_rules.sql
 | `npm run dev` | Start the dev server |
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
-| `npx tsc --noEmit` | Type check |
+| `npm run typecheck` | Type check |
+| `npm test` | Unit tests (`tests/`) |
+| `npm run test:db` | Database access tests (needs `DATABASE_URL`) |
+
+GitHub Actions runs lint, type check, unit tests, build and the database tests on every pull request (`.github/workflows/ci.yml`).
