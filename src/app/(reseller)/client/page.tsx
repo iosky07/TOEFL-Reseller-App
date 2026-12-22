@@ -76,17 +76,17 @@ export default async function ClientsPage({ searchParams }: PageProps<"/client">
         }
       />
 
-      <form className="mb-4 flex flex-wrap items-center gap-2" action="/client">
+      <form className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px_auto]" action="/client">
         <input
           type="search"
           name="q"
           defaultValue={query.q}
           placeholder="Cari nama, nomor WA, kode booking"
           aria-label="Cari"
-          className={`${inputClass} min-w-56 flex-1`}
+          className={inputClass}
         />
         {query.filter !== "all" && <input type="hidden" name="status" value={query.filter} />}
-        <select name="month" defaultValue={query.month} aria-label="Bulan ujian" className={`${inputClass} w-auto`}>
+        <select name="month" defaultValue={query.month} aria-label="Bulan ujian" className={inputClass}>
           <option value="">Semua bulan</option>
           {months.map((m) => (
             <option key={m} value={m}>

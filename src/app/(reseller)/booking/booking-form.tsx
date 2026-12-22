@@ -53,6 +53,8 @@ export function BookingForm({ categories, services, clients, draft }: Props) {
   const [restored, setRestored] = useState(Boolean(draft));
   const [submitting, startSubmit] = useTransition();
   const firstRender = useRef(true);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submittedRef = useRef(false);
 
   const serviceById = useMemo(() => new Map(services.map((s) => [s.id, s])), [services]);
   const pkgOf = (e: Entry) => serviceById.get(e.serviceId)?.packages.find((p) => p.id === e.packageId);
@@ -79,9 +81,11 @@ export function BookingForm({ categories, services, clients, draft }: Props) {
     const hasContent = entries.some((e) => e.packageId || e.name || e.whatsapp);
     if (!hasContent) return;
     const t = setTimeout(() => {
+      if (submittedRef.current) return;
       setSaveState("saving");
       saveDraft({ entries, plan }).then((r) => setSaveState(r.ok ? "saved" : "idle"));
     }, 1200);
+    saveTimer.current = t;
     return () => clearTimeout(t);
   }, [entries, plan, created]);
 
@@ -166,8 +170,11 @@ export function BookingForm({ categories, services, clients, draft }: Props) {
       if (validate() === null) setStep(3);
       return;
     }
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    submittedRef.current = true;
     startSubmit(async () => {
       const r = await submitBookings(entries, plan);
+      submittedRef.current = Boolean(r.created);
       if (r.created) {
         setCreated(r.created);
         setSaveState("idle");
@@ -191,6 +198,7 @@ export function BookingForm({ categories, services, clients, draft }: Props) {
     setCreated(null);
     setError("");
     setSaveState("idle");
+    submittedRef.current = false;
     clearDraft();
   }
 

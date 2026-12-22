@@ -94,6 +94,9 @@ export async function submitBookings(entries: Entry[], plan: PaymentPlan): Promi
   });
   if (error || !data) return { error: friendlyError(error?.message ?? "") };
 
+  // A draft autosave can land while the bookings are being created.
+  await supabase.from("booking_drafts").delete().eq("reseller_id", user.id);
+
   const ids = data.map((d) => d.booking_id);
   const { data: rows } = await supabase.from("booking_list").select("*").in("id", ids);
   const origin = await appOrigin();

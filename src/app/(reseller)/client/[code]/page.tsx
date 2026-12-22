@@ -164,8 +164,7 @@ export default async function BookingDetailPage({ params }: PageProps<"/client/[
           </Card>
 
           <Card title="Data client">
-            <p className="mb-3 text-[13px] text-muted">{formatWhatsapp(b.client_whatsapp)}</p>
-            <ClientForm id={b.client_id} name={b.client_name} whatsapp={b.client_whatsapp} institution={b.client_institution} />
+            <ClientForm id={b.client_id} name={b.client_name} whatsapp={formatWhatsapp(b.client_whatsapp)} institution={b.client_institution} />
           </Card>
         </div>
       </div>
